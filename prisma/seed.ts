@@ -65,18 +65,31 @@ async function main() {
   }
 
   // ---- Cliente de demonstracao ----
-  const demoEmail = "cliente@demo.com";
-  const existing = await prisma.user.findUnique({ where: { email: demoEmail } });
-  if (!existing) {
-    await prisma.user.create({
-      data: {
-        name: "Cliente Demo",
-        email: demoEmail,
-        phone: "(11) 91111-1111",
-        password: await bcrypt.hash("demo1234", 10),
-      },
+  // Por seguranca, o cliente demo NAO e criado em producao (evita uma
+  // credencial conhecida no site publicado). Para criar mesmo em producao,
+  // defina SEED_DEMO_USER=true.
+  const seedDemo =
+    process.env.SEED_DEMO_USER === "true" ||
+    process.env.NODE_ENV !== "production";
+
+  if (seedDemo) {
+    const demoEmail = "cliente@demo.com";
+    const existing = await prisma.user.findUnique({
+      where: { email: demoEmail },
     });
-    console.log("Cliente demo criado -> cliente@demo.com / demo1234");
+    if (!existing) {
+      await prisma.user.create({
+        data: {
+          name: "Cliente Demo",
+          email: demoEmail,
+          phone: "(11) 91111-1111",
+          password: await bcrypt.hash("demo1234", 10),
+        },
+      });
+      console.log("Cliente demo criado -> cliente@demo.com / demo1234");
+    }
+  } else {
+    console.log("Producao: cliente demo nao criado (SEED_DEMO_USER!=true).");
   }
 }
 

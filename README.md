@@ -3,8 +3,29 @@
 App de **agendamento para barbearia** com login de cliente, escolha de horário,
 perfil de um único barbeiro e **pagamento integrado**.
 
-Feito com **Next.js 14 (App Router) + TypeScript**, **Prisma + SQLite** e
+Feito com **Next.js 14 (App Router) + TypeScript**, **Prisma + PostgreSQL** e
 **Stripe** (com modo de demonstração embutido, sem precisar de chaves).
+
+---
+
+## Deploy na Vercel (1 clique)
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Faguia72rc%2FMeuBarbeiro&project-name=meubarbeiro&repository-name=meubarbeiro&env=AUTH_SECRET,NEXT_PUBLIC_APP_URL&envDescription=AUTH_SECRET%3A%20chave%20aleatoria%20para%20assinar%20a%20sessao%20(openssl%20rand%20-base64%2032).%20NEXT_PUBLIC_APP_URL%3A%20a%20URL%20do%20deploy.&stores=%5B%7B%22type%22%3A%22postgres%22%7D%5D)
+
+Passos:
+
+1. Clique no botão acima (ou em **vercel.com/new** importe o repositório).
+2. Quando pedir **Storage**, adicione **Postgres (Neon)** — a Vercel injeta
+   `POSTGRES_PRISMA_URL` e `POSTGRES_URL_NON_POOLING` automaticamente.
+3. Preencha as variáveis:
+   - `AUTH_SECRET` — chave aleatória (`openssl rand -base64 32`)
+   - `NEXT_PUBLIC_APP_URL` — a URL do seu deploy (ex.: `https://meubarbeiro.vercel.app`)
+   - _(opcional)_ chaves do **Stripe** para pagamento real; sem elas, roda em modo demonstração
+4. **Deploy.** No build, o app roda `prisma migrate deploy` + seed automaticamente
+   (script `vercel-build`), então já sobe com o barbeiro e os serviços cadastrados.
+
+> O cliente de demonstração **não** é criado em produção. Para criá-lo mesmo
+> assim, defina `SEED_DEMO_USER=true`. Caso contrário, basta se cadastrar pelo app.
 
 ---
 
@@ -23,22 +44,28 @@ Feito com **Next.js 14 (App Router) + TypeScript**, **Prisma + SQLite** e
 
 ## Como rodar
 
+Para rodar local você precisa de um **PostgreSQL**. O jeito mais rápido é criar
+um banco gratuito no [Neon](https://neon.tech) e usar a mesma URL nas duas
+variáveis `POSTGRES_*`. (Também funciona um Postgres via Docker.)
+
 ```bash
 # 1. Instale as dependências
 npm install
 
 # 2. Configure o ambiente
 cp .env.example .env
-#   (o padrão já funciona com SQLite + modo demonstração de pagamento)
+#   edite o .env e cole a URL do seu Postgres em POSTGRES_PRISMA_URL
+#   e POSTGRES_URL_NON_POOLING (pode ser a mesma)
 
-# 3. Crie o banco e popule os dados iniciais
-npm run setup      # prisma db push + seed
+# 3. Aplique as migrations e popule os dados iniciais
+npm run setup      # prisma migrate deploy + seed
 
 # 4. Suba a aplicação
 npm run dev
 ```
 
-Acesse http://localhost:3000
+Acesse http://localhost:3000. Fora de produção, o seed cria uma conta de
+demonstração (abaixo) e o pagamento roda em modo demonstração.
 
 ### Conta de demonstração
 

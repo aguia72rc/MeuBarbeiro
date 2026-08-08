@@ -3,8 +3,12 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  // Conexao usada pela aplicacao (pooled). A Vercel Postgres/Neon injeta
+  // automaticamente POSTGRES_PRISMA_URL e POSTGRES_URL_NON_POOLING.
+  url       = env("POSTGRES_PRISMA_URL")
+  // Conexao direta (sem pool) usada para migrations/DDL.
+  directUrl = env("POSTGRES_URL_NON_POOLING")
 }
 
 // Cliente que faz login e agenda horarios
@@ -51,7 +55,7 @@ model Service {
   bookings    Booking[]
 }
 
-// SQLite nao suporta enums no Prisma; usamos String com valores controlados.
+// status/payment como String com valores controlados (simples e portavel).
 // status:  PENDING | CONFIRMED | CANCELLED
 // payment: UNPAID | PAID | REFUNDED
 model Booking {
