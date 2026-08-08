@@ -1,0 +1,78 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  // Conexao usada pela aplicacao (pooled). A Vercel Postgres/Neon injeta
+  // automaticamente POSTGRES_PRISMA_URL e POSTGRES_URL_NON_POOLING.
+  url       = env("POSTGRES_PRISMA_URL")
+  // Conexao direta (sem pool) usada para migrations/DDL.
+  directUrl = env("POSTGRES_URL_NON_POOLING")
+}
+
+// Cliente que faz login e agenda horarios
+model User {
+  id        String    @id @default(cuid())
+  name      String
+  email     String    @unique
+  phone     String?
+  password  String
+  createdAt DateTime  @default(now())
+  bookings  Booking[]
+}
+
+// Perfil do (unico) barbeiro
+model Barber {
+  id           String    @id @default(cuid())
+  name         String
+  title        String    @default("Barbeiro")
+  bio          String    @default("")
+  photoUrl     String    @default("")
+  phone        String    @default("")
+  address      String    @default("")
+  instagram    String    @default("")
+  // Horario de funcionamento
+  openHour     Int       @default(9)   // 9h
+  closeHour    Int       @default(19)  // 19h
+  slotMinutes  Int       @default(30)  // granularidade da agenda
+  // Dias de trabalho: string CSV com dias da semana (0=Dom ... 6=Sab)
+  workingDays  String    @default("1,2,3,4,5,6")
+  services     Service[]
+  bookings     Booking[]
+}
+
+// Servicos oferecidos (corte, barba, etc.)
+model Service {
+  id          String    @id @default(cuid())
+  name        String
+  description String    @default("")
+  priceCents  Int // preco em centavos
+  durationMin Int // duracao em minutos
+  active      Boolean   @default(true)
+  barber      Barber    @relation(fields: [barberId], references: [id])
+  barberId    String
+  bookings    Booking[]
+}
+
+// status/payment como String com valores controlados (simples e portavel).
+// status:  PENDING | CONFIRMED | CANCELLED
+// payment: UNPAID | PAID | REFUNDED
+model Booking {
+  id            String   @id @default(cuid())
+  user          User     @relation(fields: [userId], references: [id])
+  userId        String
+  barber        Barber   @relation(fields: [barberId], references: [id])
+  barberId      String
+  service       Service  @relation(fields: [serviceId], references: [id])
+  serviceId     String
+  startsAt      DateTime
+  endsAt        DateTime
+  status        String   @default("PENDING")
+  payment       String   @default("UNPAID")
+  priceCents    Int
+  paymentRef    String? // id da sessao de checkout / referencia
+  createdAt     DateTime @default(now())
+
+  @@index([barberId, startsAt])
+}
